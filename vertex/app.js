@@ -142,6 +142,13 @@ addEventListener('resize', lay); tallQ.addEventListener('change', lay); calmQ.ad
 D.addEventListener('visibilitychange', () => { seen = !D.hidden; if (seen) { prev = performance.now(); leave(); wake(); } });
 addEventListener('load', lay); D.fonts && D.fonts.ready.then(lay);
 
+/* ---------- the walls first, then the doors ---------- */
+const settle = () => {
+  if (!R.classList.contains('wait')) return; const near = tile.filter(t => { const b = t.getBoundingClientRect(); return b.width && b.top < vh && b.bottom > 0 && !/^data/.test(t.currentSrc || 'data'); });
+  if (near.length && near.every(t => t.complete && t.naturalWidth > 1)) Promise.all(near.map(t => t.decode ? t.decode().catch(() => {}) : 0)).then(() => R.classList.remove('wait'));
+};
+D.addEventListener('load', settle, true);
+
 /* ---------- to walk in ---------- */
 let back = 0;
 const leave = () => { clearTimeout(back); R.classList.remove('enter'); };
@@ -172,5 +179,5 @@ copy.addEventListener('click', async () => {
 });
 if (navigator.share) { nat.hidden = false; nat.addEventListener('click', () => navigator.share({ title: 'حەوت ماڵ، یەک ڕێگا', text: 'سەیری ئەم گوندە بکە، حەوت ماڵی هەیە. تۆ سەرەتا سەر لە کامیان دەدەیت؟', url }).catch(() => {})); }
 
-M = tall ? MAP.tall : MAP.wide; lay(); moon();
+M = tall ? MAP.tall : MAP.wide; lay(); moon(); settle();
 })();
