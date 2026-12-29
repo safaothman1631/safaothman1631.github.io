@@ -92,7 +92,7 @@ const moon = () => {
 const ac = $('#air'), ax = ac.getContext('2d'); let bits = [];
 const season = [0, 0, 1, 1, 1, 2, 2, 2, 3, 3, 3, 0][new Date().getMonth()];      // snow, petals, fireflies, leaves
 const seedAir = () => {
-  airW = vw; airH = vh; const d = Math.min(devicePixelRatio || 1, 2); ac.width = vw * d; ac.height = vh * d; ax.setTransform(d, 0, 0, d, 0, 0);
+  airW = vw; airH = vh; const d = 1; ac.width = vw * d; ac.height = vh * d; ax.setTransform(d, 0, 0, d, 0, 0);
   const n = calm || save ? 0 : Math.round(clamp(vw * vh / [9500, 30000, 34000, 42000][season], 6, 110));
   bits = Array.from({ length: n }, () => ({ x: rnd(0, vw), y: rnd(0, vh), z: Math.pow(Math.random(), 1.6), p: rnd(0, 6.3), w: rnd(.5, 1.4), g: rnd(0, 6.3) }));
 };
@@ -114,16 +114,16 @@ addEventListener('pointermove', e => { if (e.pointerType === 'mouse') tx = (e.cl
 const drift = () => { mx += (tx - mx) * .05; const y = tall ? Y : 0; if (y > sh * 1.2) return; far.style.transform = `translate3d(${(-mx * 9).toFixed(1)}px,${(y * .34).toFixed(1)}px,0)`; near.style.transform = `translate3d(${(-mx * 17).toFixed(1)}px,${(y * .2).toFixed(1)}px,0)`; mo.style.transform = `translate3d(${(-mx * 4).toFixed(1)}px,${(y * .5).toFixed(1)}px,0)`; };
 
 /* ---------- one clock for everything ---------- */
-let raf = 0, prev = 0, skyT = 0, airT = 0;
+let raf = 0, prev = 0, skyT = 0, airT = 0, mark = 0;      // mark: where in the village one stands, for a phone that is turned and turned back
 const wake = () => { if (!raf && seen) raf = requestAnimationFrame(tick); };
 const tick = now => {
-  raf = 0; Y = scrollY; const dt = clamp((now - prev) / 1000, .001, .04); prev = now; aim(now); let busy = false;
+  raf = 0; Y = scrollY; if (tall && vh) mark = Y > vh * .3 ? (Y + vh / 2 - top0) / HH : 0; const dt = clamp((now - prev) / 1000, .001, .04); prev = now; aim(now); let busy = false;
   for (const h of houses) {
     if (calm) h.a = h.to; else { h.v += ((h.to - h.a) * 58 - h.v * 9.5) * dt; h.a += h.v * dt; if (h.a < 0) { h.a = 0; h.v *= -.25; } if (h.a > 1.66) { h.a = 1.66; h.v = 0; } if (Math.abs(h.v) < .002 && Math.abs(h.to - h.a) < .002) { h.a = h.to; h.v = 0; } else busy = true; }
     paint(h);
   }
   if (!calm) {
-    const d = sparkTo - spark, top = tall ? Math.max(W * 1.6, Math.abs(d) * 4.5) : guest || houses.every(h => h.near) ? W * .42 : W * .5; sparkV += (clamp(d * 7, -top, top) - sparkV) * Math.min(1, dt * 9); spark += sparkV * dt; drawSpark(); drift(); if (now - airT > 22) { drawAir(now, clamp((now - airT) / 1000, .001, .05)); airT = now; }
+    const d = sparkTo - spark, top = tall ? Math.max(W * 1.6, Math.abs(d) * 4.5) : guest || houses.every(h => h.near) ? W * .42 : W * .5; sparkV += (clamp(d * 7, -top, top) - sparkV) * Math.min(1, dt * 9); spark += sparkV * dt; drawSpark(); drift(); if (now - airT > 32) { drawAir(now, clamp((now - airT) / 1000, .001, .05)); airT = now; }
     if (now - skyT > 45 && Y < sh) { skyT = now; drawSky(now); }
     wake();
   } else { drawSky(now); if (busy) wake(); }
@@ -134,6 +134,7 @@ const lay = () => {
   const was = tall; tall = tallQ.matches; calm = calmQ.matches; M = tall ? MAP.tall : MAP.wide; const w0 = vw; vw = R.clientWidth; vh = innerHeight; W = village.clientWidth; HH = village.clientHeight; top0 = page.offsetTop + village.offsetTop; docH = R.scrollHeight; Y = scrollY;
   measureRoad(); findWords(); R.classList.toggle('calm', calm);
   if (was !== tall || !w0) { houses.forEach(h => { Object.assign(h, { a: 0, v: 0, to: 0, near: false, ready: false, asked: false, last: -1, key: '' }); h.inn.style.backgroundImage = ''; h.el.classList.remove('tell', 'dim'); paint(h); }); guest = null; tour = -1; tourAt = 0; spark = sparkTo = tall ? hookAt[0] * .2 : 0; sparkV = 0; sparks.forEach(q => q.s = spark); }
+  if (tall && !was && w0 && mark) { scrollTo(0, top0 + mark * HH - vh / 2); Y = scrollY; }
   if (vw !== airW || Math.abs(vh - airH) > 130) { seedSky(); seedAir(); drawSky(performance.now()); }
   wake();
 };
@@ -150,7 +151,7 @@ houses.forEach(h => {
   h.el.addEventListener('focusin', e => { if (e.target.matches(':focus-visible')) come(); }); h.el.addEventListener('focusout', gone);
   h.go.addEventListener('click', e => {
     if (calm || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return;
-    village.style.transformOrigin = `${M.d[h.i][0] * 100}% ${M.d[h.i][1] * 100}%`; R.classList.add('enter'); clearTimeout(back); back = setTimeout(leave, 2600);
+    village.style.transformOrigin = `${M.d[h.i][0] * 100}% ${M.d[h.i][1] * 100}%`; R.classList.add('enter'); clearTimeout(back); back = setTimeout(leave, 5000);
   });
 });
 addEventListener('pageshow', leave);
